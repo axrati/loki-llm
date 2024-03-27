@@ -1,0 +1,50 @@
+import torch
+
+
+# Training vs test ratio
+train_ratio = 0.9
+
+# NOTE: It may be best practice to have batch_size/block_size == 4
+# Block size (context length)
+block_size = 32 # will always be n+1 because it represents all possibilities
+# Batch size (num of async processes)
+batch_size = 5
+# Learning rate (for larger networks use 3e-4, for smaller 1e-3 is fine)
+learning_rate = 1e-3
+
+# Evauluation iterations (how many iterations when chekcing for loss)
+eval_iters = 100
+# Evaluation Intervals (how many iteration when evaluating for loss)
+eval_interval = 50
+# Maximum Training loops
+max_iters=100
+
+# Add GPU ability
+device = 'cuda' if torch.cuda.is_available() else 'cpu'
+
+
+
+# The below parameters need to be divisible evenly by eachother
+# For example with embedding_dimensions = 32
+# Head size can be 8 and number_of_heads can be 4
+#
+# In summary = head_size * number_of_heads = embedding_dimensions
+# SA paper has 512 embedding dimensions with 8 heads (64 head_size)
+
+# Number of embedding dimensions
+num_embed_dimensions = 32
+# Head Size
+head_size = 8
+# Number of heads
+number_of_heads = 4
+
+# Number of Transformer blocks to initiate
+block_count = 2
+
+# Feed forward mulitpilier (SA paper had 4)
+feed_forward_multiplier = 4
+
+# Dropout - selects a subset of neurons to shut down when passing data through
+# Forces submets to be trained on, when deploying full model its now the ensemble of those subnets
+# Its a regularization technique. In SA paper, they use .1 for the large model and .3 for the small model
+dropout = .2
