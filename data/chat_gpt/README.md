@@ -1,0 +1,1 @@
+# This directory is mean to host all "GENERATED" training data.

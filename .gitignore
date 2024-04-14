@@ -1,3 +1,8 @@
+# Data folders (we will push to S3)
+data/open_source/raw/seclists/*.txt
+data/open_source/raw/yuqian/*.txt
+data/chat_gpt/output/w_special_chars/*.txt
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
