@@ -151,6 +151,11 @@ class LLM(nn.Module):
     def generate(self, idx, max_new_tokens):
         """
         This runtime constantly concats IDX with the predicted word, providing a streamed output
+
+        Food for thought on `temperature`:
+        temperature = 0.7  # Lower for less randomness
+        soft_logits = logits / temperature
+        probs = F.softmax(soft_logits, dim=-1)
         """
         # IDX here is (Batch, Time) array of indexes in the current context
         for _ in range(max_new_tokens):

@@ -8,7 +8,31 @@ def train_loop(runtime, max_iters=max_iters, eval_iters=eval_iters, eval_interva
     """
     Actual training loop of the model
     """
-    for iter in range(max_iters):
+    # Hashmap for custom trainers
+    custom_map = {}
+    custom_anticipated_adds = 0
+    for ct in runtime.custom_trainers:
+        custom_anticipated_adds+=math.floor(max_iters/ct['interval'])
+        if ct['interval'] not in list(custom_map.keys()):
+            custom_map[ct['interval']]=[ct['function']]
+        else:
+            custom_map[ct['interval']].extend([ct['function']])
+    custom_adds = 0
+    for iterx in range(max_iters):
+        # A) Check custom trainers
+        for inter in list(custom_map.keys()):
+            if iterx % inter == 0:
+                for ct in custom_map[inter]:
+                    custom_adds+=1
+                    xb,yb = ct(runtime)
+                    logits, loss = runtime.model(xb,yb)
+                    # 3) Zero out gradients (to ensure prior loop grads are erased)
+                    runtime.optimizer.zero_grad(set_to_none=True)
+                    # 4) Store the gradient change from this loop
+                    loss.backward()
+                    # 5) Change the tensor values per the gradient change
+                    runtime.optimizer.step()
+
         # 1) Pull some batch data for this iteration
         xb,yb = get_batch("train", runtime.train_data, runtime.test_data, block_size, batch_size)
         # 2) Evaluate loss
@@ -20,9 +44,9 @@ def train_loop(runtime, max_iters=max_iters, eval_iters=eval_iters, eval_interva
         # 5) Change the tensor values per the gradient change
         runtime.optimizer.step()
         # 6) If this is a check iteration,validate loss of training session
-        if iter % eval_interval == 0:
+        if iterx % eval_interval == 0:
             losses = estimate_loss(runtime.model, runtime.train_data, runtime.test_data)
-            print(f"""Step {iter}/{max_iters}: Train loss: {losses['train']:.4f} | Test loss: {losses['test']:.4f} | Overfitting: True""", end="\r")
+            print(f"""Step {iterx+custom_adds}/{max_iters+custom_anticipated_adds}: Train loss: {losses['train']:.4f} | Test loss: {losses['test']:.4f} | Overfitting: True""", end="\r")
 
 
 def train_time(runtime, time_category, time_value, eval_interval=eval_interval):
@@ -42,8 +66,28 @@ def train_time(runtime, time_category, time_value, eval_interval=eval_interval):
 
     # Setup interval for checking
     self_interval = 0
+    custom_interval = 0
+    custom_map = {}
+    for ct in runtime.custom_trainers:
+        if ct['interval'] not in list(custom_map.keys()):
+            custom_map[ct['interval']]=[ct['function']]
+        else:
+            custom_map[ct['interval']].extend([ct['function']])
     while datetime.datetime.now()<ending_time:
         self_interval+=1
+        # A) Check custom trainers
+        for inter in list(custom_map.keys()):
+            if self_interval % inter == 0:
+                for ct in custom_map[inter]:
+                    custom_interval+=1
+                    xb,yb = ct(runtime)
+                    logits, loss = runtime.model(xb,yb)
+                    # 3) Zero out gradients (to ensure prior loop grads are erased)
+                    runtime.optimizer.zero_grad(set_to_none=True)
+                    # 4) Store the gradient change from this loop
+                    loss.backward()
+                    # 5) Change the tensor values per the gradient change
+                    runtime.optimizer.step()
         # 1) Pull some batch data for this iteration
         xb,yb = get_batch("train", runtime.train_data, runtime.test_data, block_size, batch_size)
         # 2) Evaluate loss
@@ -58,4 +102,4 @@ def train_time(runtime, time_category, time_value, eval_interval=eval_interval):
         if self_interval % eval_interval == 0:
             losses = estimate_loss(runtime.model, runtime.train_data, runtime.test_data)
             remaining_time = ending_time-datetime.datetime.now()
-            print(f"""Step {self_interval} ({math.floor(remaining_time.seconds/60)} min, {remaining_time.seconds%60} sec remaining)... Train loss: {losses['train']:.4f} | Test loss: {losses['test']:.4f} | Overfitting: True""", end="\r")
+            print(f"""Step {self_interval+custom_interval} ({math.floor(remaining_time.seconds/60)} min, {remaining_time.seconds%60} sec remaining)... Train loss: {losses['train']:.4f} | Test loss: {losses['test']:.4f} | Overfitting: True""", end="\r")

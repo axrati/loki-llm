@@ -26,11 +26,15 @@ fi
 
 # ~~ Create docker database
 echo "Setting up vector database..."
+systemctl start docker
+docker context use default
 docker pull ankane/pgvector:latest
-mkdir /var/loki-data
-docker run -d --name mypostgres -e POSTGRES_PASSWORD=password -v /var/loki-data:/var/lib/postgresql/data -p 5432:5432 ankane/pgvector
+mkdir -p /var/loki-data
+docker run -d --name loki-db -e POSTGRES_PASSWORD=password -v /var/loki-data:/var/lib/postgresql/data -p 5432:5432 ankane/pgvector
 
 # ~~ Closeout
 echo "Your localized functions are installed and your database has been started.
 
-You can now proceed with seeding your local data for training purposes or use the model outright"
+You can now proceed with seeding your local data for training purposes or use the model outright.
+
+NOTE:: Docker desktop will not recognize these containers because they were root, therefore cannot use 'default' context."

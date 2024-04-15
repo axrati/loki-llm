@@ -7,13 +7,20 @@ from lib.interactive.ask import ask
 from lib.model.tokenize import generate_tokenizers
 from lib.model.loaders import split_data
 from lib.model.model import LLM
-from lib.variables import learning_rate
+from lib.variables import learning_rate, device, batch_size
 import torch
 
 from lib.variables import eval_interval, eval_iters
 
 class Runtime:
+    """
+    This runtime manages running/training the model
+    
+    """
     def __init__(self,data,characters):
+        # Model vars
+        self.batch_size = batch_size
+        self.device = device
         # Save raw data
         self.raw_data = data
         # Create encoder/decoder and vocab size
@@ -26,12 +33,32 @@ class Runtime:
         self.data = torch.tensor(self.encode(data), dtype=torch.long)
         # Create model
         self.model = LLM(vocab_size=self.vocab_size)
+        self.model.to(device)
         # Create optimizer
         self.optimizer = torch.optim.AdamW(self.model.parameters(), lr=learning_rate)
         # Create train/test
         train, test = split_data(self.data)
         self.train_data = train
         self.test_data = test
+        # Add custom training data loops (1st usecase is emphasize \n characters)
+        # These will have the following schema {name, interval, function}
+        # where interval is the % for training loop usage, and function that takes in the Runtime class instance (it must return N x BATCH_SIZE)
+        self.custom_trainers = []
+    
+    def register_custom_trainer(self,config):
+        try:
+            if sorted(list(config.keys())) == ['function','interval','name']:
+                self.custom_trainers.append(config)
+            else:
+                print(f"Customer trainer not added, invalid config values of: {str(sorted(list(config.keys())))}")
+        except:
+            print("Customer trainer not added - requires a dict object with ['function','interval','name'] keys")
+    
+    def parameters(self):
+        count = 0
+        for parameter in self.model.parameters():
+            count += 1
+        print(count)
 
     def train_test_split(self, train, test):
         """

@@ -20,6 +20,25 @@ def get_batch(split:str, train_data, test_data, block_size, batch_size):
     x,y = x.to(device), y.to(device)
     return x,y
 
+
+def get_password_batch(split:str, train_data, test_data, block_size, batch_size):
+    """
+    Get a small batch of data representing "inputs" and "targets"
+    -- Abstracted for train vs test, block_size & batch_size
+    """
+    data = train_data if split=="train" else test_data
+    # Get random, viable offset indexes to acces in data
+    ix = torch.randint(len(data)-block_size, (batch_size,))
+    # Get "inputs" of those indexes
+    x = torch.stack([data[i:i+block_size] for i in ix])
+    # Get the "targets" of those indexes (+1 for next embedding)
+    y = torch.stack([data[i+1:i+block_size+1] for i in ix])
+    # Move it to device (in case of GPU)
+    x,y = x.to(device), y.to(device)
+    return x,y
+
+
+
 def split_data(data):
     """
     This in general needs to be made more complex
