@@ -45,28 +45,32 @@ for d in raw_dirs:
         raw_pws.extend(file_data)
 
 print(f"Files read - total of {len(raw_pws)} passwords to clean")
-# Unique passwords of credible length (5 minimum? 24 maximum?)
-clean_pws = []
-clean_idx = 0
-stats_output = []
-for rp in raw_pws:
+
+
+# Due to previous error we re-run
+prev = conn.dbq("select distinct value from pws")
+clean_pws = [i[0] for i in prev]
+errors_from_r1 = 3754303 # 51092
+clean_idx = len(clean_pws)+errors_from_r1
+sub_pws = raw_pws[len(clean_pws)+errors_from_r1:]
+
+for rp in sub_pws:
     clean_idx+=1
-    print(f"Processsing {clean_idx}/{len(raw_pws)} ({round((clean_idx/len(raw_pws)),4)*100}%) - {clean_idx-len(clean_pws)} duplicates/bad passwords found.", end="\r", flush=True)
-    if len(rp)>=5 and len(rp)<=24 and rp not in clean_pws:
+    print(f"Processsing {clean_idx}/{len(raw_pws)} ({round((clean_idx/len(raw_pws)),4)*100}%) - {(clean_idx-len(clean_pws))+errors_from_r1} duplicates/bad passwords found.", end="\r", flush=True)
+    # Unique passwords of credible length (5 minimum? 24 maximum?)
+    if len(rp)>=5 and len(rp)<=24:
+    # if len(rp)>=5 and len(rp)<=24 and rp not in clean_pws:
         clean_pws.append(rp)
         analysis = stats(rp)
-        stats_output.append(analysis)
         ins_q = """INSERT INTO public.pws
         (value, length, unq, embedding, lower_case, upper_case, special_case, number_case, unq_lower_case, unq_upper_case, unq_special_case, unq_number_case)
         VALUES(%(value)s, %(length)s, %(unq)s, %(embedding)s, %(lower_case)s, %(upper_case)s, %(special_case)s, %(number_case)s, %(unq_lower_case)s, %(unq_upper_case)s, %(unq_special_case)s, %(unq_number_case)s);
         """
         conn.dbep(ins_q,analysis)
 
-filename = output_filename(".json")
-f = open(f"curated/SAFETY__{filename}", "w")
-f.write(json.dumps(stats_output))
-f.close()
 
+# Error bound update
+# 3284874/28536149 (11.51%) - 51092 duplicates/bad passwords found.
 
 # Close connection
 conn.close()

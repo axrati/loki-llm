@@ -26,6 +26,8 @@ def gen(CURRENT_GENERATION = 250, GENERATION_LOOPS = 100):
 
     The password requirements are that it includes the use of both uppercase and lowercase letters, numbers, and special characters.
 
+    Make sure that they are diverse, and cover a large amount of subject areas, interests, genders, cultures and other demographic psychographic areas.
+
     You can only response in JSON using the following format:
     {"passwords":["example1", "example2"]}"""
 

@@ -32,6 +32,8 @@ def train_loop(runtime, max_iters=max_iters, eval_iters=eval_iters, eval_interva
                     loss.backward()
                     # 5) Change the tensor values per the gradient change
                     runtime.optimizer.step()
+                    # 6) Update LR scheudler
+                    runtime.scheduler.step()
 
         # 1) Pull some batch data for this iteration
         xb,yb = get_batch("train", runtime.train_data, runtime.test_data, block_size, batch_size)
@@ -43,10 +45,12 @@ def train_loop(runtime, max_iters=max_iters, eval_iters=eval_iters, eval_interva
         loss.backward()
         # 5) Change the tensor values per the gradient change
         runtime.optimizer.step()
-        # 6) If this is a check iteration,validate loss of training session
+        # 6) Udpate LR scheduler
+        runtime.scheduler.step()
+        # 7) If this is a check iteration,validate loss of training session
         if iterx % eval_interval == 0:
             losses = estimate_loss(runtime.model, runtime.train_data, runtime.test_data)
-            print(f"""Step {iterx+custom_adds}/{max_iters+custom_anticipated_adds}: Train loss: {losses['train']:.4f} | Test loss: {losses['test']:.4f} | Overfitting: True""", end="\r")
+            print(f"""Step {iterx+custom_adds}/{max_iters+custom_anticipated_adds}: Train loss: {losses['train']:.4f} | Test loss: {losses['test']:.4f} | Overfitting: True | LR: {runtime.scheduler.get_last_lr()[0]}""", end="\r")
 
 
 def train_time(runtime, time_category, time_value, eval_interval=eval_interval):
@@ -88,6 +92,8 @@ def train_time(runtime, time_category, time_value, eval_interval=eval_interval):
                     loss.backward()
                     # 5) Change the tensor values per the gradient change
                     runtime.optimizer.step()
+                    # 6) Update LR scheudler
+                    runtime.scheduler.step()
         # 1) Pull some batch data for this iteration
         xb,yb = get_batch("train", runtime.train_data, runtime.test_data, block_size, batch_size)
         # 2) Evaluate loss
@@ -98,8 +104,10 @@ def train_time(runtime, time_category, time_value, eval_interval=eval_interval):
         loss.backward()
         # 5) Change the tensor values per the gradient change
         runtime.optimizer.step()
-        # 6) If this is a check iteration,validate loss of training session
+        # 6) Update LR scheudler
+        runtime.scheduler.step()
+        # 7) If this is a check iteration,validate loss of training session
         if self_interval % eval_interval == 0:
             losses = estimate_loss(runtime.model, runtime.train_data, runtime.test_data)
             remaining_time = ending_time-datetime.datetime.now()
-            print(f"""Step {self_interval+custom_interval} ({math.floor(remaining_time.seconds/60)} min, {remaining_time.seconds%60} sec remaining)... Train loss: {losses['train']:.4f} | Test loss: {losses['test']:.4f} | Overfitting: True""", end="\r")
+            print(f"""Step {self_interval+custom_interval} ({math.floor(remaining_time.seconds/60)} min, {remaining_time.seconds%60} sec remaining)... Train loss: {losses['train']:.4f} | Test loss: {losses['test']:.4f} | Overfitting: True | | LR: {runtime.scheduler.get_last_lr()[0]}""", end="\r")

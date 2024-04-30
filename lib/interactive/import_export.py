@@ -24,6 +24,8 @@ def export_model(runtime):
     torch.save(runtime.model,os.path.join(new_dir,"model.pt"))
     # Save optimizer
     torch.save(runtime.optimizer,os.path.join(new_dir,"optimizer.pt"))
+    # Save scheduler
+    torch.save(runtime.scheduler,os.path.join(new_dir,"scheduler.pt"))
     # Save Encoder/Decoder
     with open(os.path.join(new_dir,"encoder.json"),"w") as encoder_write:
         encoder_write.write(json.dumps(runtime.encode([],value=True)))
@@ -59,6 +61,7 @@ def import_model(runtime, path):
     # Read in the appropriate data (m,o,e,d)
     runtime.model = torch.load(os.path.join(path,"model.pt"))
     runtime.optimizer = torch.load(os.path.join(path,"optimizer.pt"))
+    runtime.scheduler = torch.load(os.path.join(path,"scheduler.pt"))
     with open(os.path.join(path,"encoder.json"),'rb') as encoder_data:
         edata = json.load(encoder_data)
     with open(os.path.join(path,"decoder.json"),'rb') as decoder_data:

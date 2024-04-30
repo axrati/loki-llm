@@ -2,6 +2,7 @@ import torch
 import torch.nn as nn
 from torch.nn import functional as F
 from lib.variables import num_embed_dimensions, block_size, device, head_size, number_of_heads, block_count, feed_forward_multiplier, dropout
+from lib.model.loss import custom_loss_function
 
 class Head(nn.Module):
     """
@@ -145,10 +146,49 @@ class LLM(nn.Module):
             logits = logits.view(B*T,C)
             targets = targets.view(B*T)
             # Measure quality of prediction w/ cross entropy
-            loss = F.cross_entropy(logits, targets)
+            # loss = F.cross_entropy(logits, targets)
+            loss = custom_loss_function(logits, targets)
         return logits, loss
+    
+    # def generate(self, idx, max_new_tokens, beam_width=5, temp=0.7):
+    #     """
+    #     This method now uses beam search to generate text.
+    #     """
+    #     # Initialize beams
+    #     beams = [(idx, 0.0)]  # List of tuples (token indices, log probabilities)
 
-    def generate(self, idx, max_new_tokens):
+    #     for _ in range(max_new_tokens):
+    #         new_beams = []
+    #         for beam_idx, beam_score in beams:
+    #             # Ensure the sequence is within block size
+    #             idx_conditional = beam_idx[:, -block_size:]
+
+    #             # Get predictions and compute loss
+    #             logits, loss = self(idx_conditional)
+    #             # Focus only on the last time step
+    #             logits = logits[:, -1, :]
+    #             logits = logits / temp
+    #             # Compute log probabilities
+    #             log_probs = F.log_softmax(logits, dim=-1)
+
+    #             # Expand each beam
+    #             for i in range(beam_width):
+    #                 log_prob, idx_next = torch.max(log_probs, dim=-1, keepdim=True)
+    #                 new_idx = torch.cat((beam_idx, idx_next), dim=1)
+    #                 new_score = beam_score + log_prob.item()
+
+    #                 # Add new beams
+    #                 new_beams.append((new_idx, new_score))
+
+    #         # Sort all new beams and select the top beam_width beams
+    #         new_beams.sort(key=lambda x: x[1], reverse=True)
+    #         beams = new_beams[:beam_width]
+
+    #     # Choose the best beam after final step
+    #     best_beam = max(beams, key=lambda x: x[1])
+    #     return best_beam[0]
+
+    def generate(self, idx, max_new_tokens,temp=1):
         """
         This runtime constantly concats IDX with the predicted word, providing a streamed output
 
@@ -165,6 +205,7 @@ class LLM(nn.Module):
             logits, loss = self(idx_conditional)
             # Focus only on the last time step
             logits = logits[:, -1, :] # This becomes (Batch, Channel)
+            logits = logits / temp
             # Apply softmax to get the probabilities
             probs = F.softmax(logits, dim=-1) # (Batch, Channel) probabilities
             # Sample from the distribution

@@ -36,6 +36,10 @@ class Runtime:
         self.model.to(device)
         # Create optimizer
         self.optimizer = torch.optim.AdamW(self.model.parameters(), lr=learning_rate)
+        # ExponentialLR scheduler. 
+        # reduces the learning rate of each parameter group by multiplying it by a factor of gamma each epoch
+        # Generally between .9 (fast decay), and .99 (slow decay)
+        self.scheduler = torch.optim.lr_scheduler.ExponentialLR(self.optimizer, gamma=0.999)
         # Create train/test
         train, test = split_data(self.data)
         self.train_data = train

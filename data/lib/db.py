@@ -8,7 +8,7 @@ class db:
     def dbq(self,query):
         cur = self.conn.cursor()
         cur.execute(query)
-        data = cur.fetachall()
+        data = cur.fetchall()
         cur.close()
         return data
 

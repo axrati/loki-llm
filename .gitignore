@@ -2,6 +2,7 @@
 data/open_source/raw/seclists/*.txt
 data/open_source/raw/yuqian/*.txt
 data/chat_gpt/output/w_special_chars/*.txt
+data/chat_gpt/output/unadded/*.txt
 data/curated/*.txt
 
 # Byte-compiled / optimized / DLL files
